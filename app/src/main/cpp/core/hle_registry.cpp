@@ -11,7 +11,7 @@ const std::vector<HleLibrary>& HleRegistry() {
     // a no-op/ENOSYS surface is planned; nothing here claims a working
     // implementation until code lands with tests. See docs/ROADMAP.md.
     static const std::vector<HleLibrary> kRegistry = {
-        {"libkernel", HleStatus::Stubbed, "native HLE (syscalls, threads, memory)",
+        {"libkernel", HleStatus::Partial, "native HLE syscall dispatcher (Phase 2 minimum)",
          "Core Orbis kernel surface: sceKernel* + FreeBSD syscall gate"},
         {"libSceLibcInternal", HleStatus::Stubbed, "bionic libc thunk", "Guest libc imports"},
         {"libSceGnmDriver", HleStatus::Stubbed, "PM4 -> Vulkan 1.3 translation",

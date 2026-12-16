@@ -55,10 +55,20 @@ BootReport AssessBoot(const ElfInfo& elf) {
     }
     r.stages.push_back({"Entry code scan (JIT front-end)", scan_ok, scan_detail});
 
-    // The remaining stages are integration work, named honestly.
-    r.stages.push_back({"CPU translation (FEXCore / tiered JIT)", false,
-                        "Phase 2: integrate FEXCore as the x86-64 -> ARM64 engine "
-                        "(see docs/UPSTREAM.md); scanner above is its front-end"});
+    // Phase 2: FEXCore executes guest x86-64 with the libkernel HLE
+    // syscall surface; proven on the homebrew test ELF in CI (VIXL
+    // simulator) and runnable on-device from the app's homebrew button.
+    r.stages.push_back({"CPU translation (FEXCore)", true,
+                        "FEXCore pinned + Android patch; homebrew ELF executes "
+                        "via Orbis syscall HLE (write/exit verified in CI)"});
+    // Commercial titles import .sprx system libraries; resolving those
+    // imports against HLE implementations is the next integration stage.
+    r.stages.push_back({"Dynamic linking (DT_NEEDED -> HLE libraries)",
+                        elf.needed_libraries.empty(),
+                        elf.needed_libraries.empty()
+                            ? "no imported system libraries (homebrew-class)"
+                            : std::to_string(elf.needed_libraries.size()) +
+                                  " imported libraries not yet resolvable to HLE"});
     r.stages.push_back({"GPU translation (PM4/RDNA2 -> Vulkan 1.3)", false,
                         "Phase 3: PM4 decoder exists; Vulkan submission + RDNA2 "
                         "shader recompiler not yet integrated"});

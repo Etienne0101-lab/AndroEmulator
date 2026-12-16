@@ -17,6 +17,9 @@ object NativeBridge {
     /** Check a user-supplied custom Vulkan driver .so is loadable (AArch64 ELF). */
     external fun validateDriver(path: String): String
 
+    /** Phase 2: execute the built-in homebrew x86-64 ELF via FEXCore. Blocking. */
+    external fun runHomebrew(): String
+
     /** SoC, RAM, cores, Vulkan loader version, AAudio availability. */
     external fun deviceProbe(): String
 }

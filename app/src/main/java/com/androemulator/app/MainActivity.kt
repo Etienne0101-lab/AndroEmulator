@@ -61,9 +61,10 @@ class MainActivity : Activity() {
         root.addView(title("AndroEmulator"))
         root.addView(body(
             "PS5 translation layer for Android (arm64-v8a, Vulkan 1.3 target).\n" +
-                "v0.1.0 foundation build: loader, HLE registry, PM4 decoder and " +
-                "x86 scanner are live; CPU/GPU execution lands in Phase 2/3 " +
-                "(see the boot report for exactly where a title stops)."
+                "v0.2.0: FEXCore CPU translation is integrated and verified " +
+                "in CI on the homebrew test ELF -- run it on this device " +
+                "below. Commercial titles still stop at dynamic linking " +
+                "and the Phase 3 GPU/HLE surfaces (see the boot report)."
         ))
 
         root.addView(section("Device"))
@@ -78,6 +79,9 @@ class MainActivity : Activity() {
                 "Encrypted retail .pkg / SELF files are rejected by design; " +
                 "no firmware, keys, or game data are included or downloaded."
         ))
+
+        root.addView(section("Homebrew execution (Phase 2)"))
+        root.addView(button("Run homebrew test ELF (FEXCore)") { runHomebrew() })
 
         root.addView(section("Library"))
         libraryView = card("")
@@ -177,6 +181,29 @@ class MainActivity : Activity() {
             }
             runOnUiThread { deviceView.text = text }
         }
+    }
+
+    private fun runHomebrew() {
+        setReport("Executing homebrew x86-64 ELF through FEXCore…")
+        Thread {
+            val text = try {
+                val json = JSONObject(NativeBridge.runHomebrew())
+                buildString {
+                    append("Homebrew execution: ")
+                    append(if (json.optBoolean("ok")) "OK" else "FAILED")
+                    append("\nexit code: ").append(json.optInt("exit_code"))
+                    append("\nsyscalls: ").append(json.optLong("syscall_count"))
+                    append(" (ENOSYS: ").append(json.optLong("enosys_count")).append(")")
+                    val out = json.optString("stdout")
+                    if (out.isNotEmpty()) append("\nstdout: ").append(out.trim())
+                    val err = json.optString("error")
+                    if (err.isNotEmpty()) append("\nerror: ").append(err)
+                }
+            } catch (e: Exception) {
+                "Homebrew execution error: ${e.message}"
+            }
+            runOnUiThread { setReport(text) }
+        }.start()
     }
 
     private fun showHleRegistry() {

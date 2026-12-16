@@ -8,7 +8,9 @@
 
 #include "core/boot_pipeline.h"
 #include "core/elf_loader.h"
+#include "core/guest_loader.h"
 #include "core/hle_registry.h"
+#include "core/hle_syscalls.h"
 #include "core/pm4.h"
 #include "core/x86_scan.h"
 
@@ -126,7 +128,7 @@ int main() {
     // stops honestly at CPU translation (Phase 2). ---
     const auto boot = andro::AssessBoot(elf);
     CHECK(!boot.ready_to_execute);
-    CHECK(boot.blocking_stage.find("CPU translation") != std::string::npos);
+    CHECK(boot.blocking_stage.find("Dynamic linking") != std::string::npos);
     CHECK(boot.stages[0].satisfied && boot.stages[1].satisfied && boot.stages[2].satisfied);
 
     // --- PM4 decode: NOP, DRAW_INDEX_AUTO (2 payload), EVENT_WRITE_EOP ---
@@ -151,6 +153,33 @@ int main() {
     CHECK(andro::BootReportToJson(boot).find("blocking_stage") != std::string::npos);
     CHECK(andro::HleRegistryToJson().find("libSceGnmDriver") != std::string::npos);
     CHECK(andro::Pm4ReportToJson(pm4r).find("DRAW_INDEX_AUTO") != std::string::npos);
+
+    // --- Phase 2: Orbis syscall HLE dispatcher ---
+    {
+        andro::HleState hle;
+        const char* msg = "hello guest\n";
+        uint64_t args[6] = {1, reinterpret_cast<uint64_t>(msg), 12, 0, 0, 0};
+        auto out = andro::DispatchOrbisSyscall(hle, 4, args);  // write
+        CHECK(out.rax == 12 && hle.captured_stdout == "hello guest\n");
+        uint64_t eargs[6] = {7, 0, 0, 0, 0, 0};
+        out = andro::DispatchOrbisSyscall(hle, 1, eargs);       // exit(7)
+        CHECK(out.exited && out.exit_code == 7);
+        uint64_t uargs[6] = {0, 0, 0, 0, 0, 0};
+        out = andro::DispatchOrbisSyscall(hle, 9999, uargs);    // unknown
+        CHECK(int64_t(out.rax) == -38 && hle.enosys_count == 1);  // -ENOSYS
+    }
+
+    // --- Phase 2: guest loader maps PT_LOAD + stack ---
+    {
+        const auto img_bytes = MakeSyntheticEboot();
+        const auto img_elf = andro::ParseElfBytes(img_bytes, "synthetic");
+        auto img = andro::LoadGuestImage(img_elf, img_bytes);
+        CHECK(img.ok);
+        CHECK(img.entry > img.base && img.entry < img.base + img.span);
+        CHECK(img.stack_top % 16 == 0);
+        andro::UnloadGuestImage(img);
+        CHECK(img.mapping == nullptr);
+    }
 
     if (failures == 0) std::printf("all host tests passed\n");
     return failures ? 1 : 0;

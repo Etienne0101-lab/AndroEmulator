@@ -13,8 +13,8 @@ android {
         // Android 12+: Vulkan 1.3-capable devices, AAudio, scoped storage SAF.
         minSdk = 31
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
 
         // PS5 guest is x86-64; host translation target is ARM64 only.
         ndk {
@@ -24,6 +24,10 @@ android {
             cmake {
                 cppFlags += "-std=c++20"
                 arguments += "-DANDROID_STL=c++_static"
+                // Phase 2 FEXCore engine; tree fetched by tools/fetch_fex.sh.
+                arguments += "-DANDRO_WITH_FEX=ON"
+                arguments += "-DFEX_SOURCE_DIR=" +
+                    file("../../../third_party/FEX").absolutePath
             }
         }
     }

@@ -16,6 +16,9 @@
 #include "core/hle_registry.h"
 #include "core/pm4.h"
 #include "core/x86_scan.h"
+#ifdef ANDRO_WITH_FEX
+#include "fex/fex_runner.h"
+#endif
 
 namespace {
 
@@ -41,7 +44,7 @@ extern "C" {
 
 JNIEXPORT jstring JNICALL Java_com_androemulator_app_NativeBridge_nativeVersion(JNIEnv* env,
                                                                                 jobject) {
-    return ToJString(env, "AndroEmulator core 0.1.0 (ELF/HLE/PM4/x86-scan)");
+    return ToJString(env, "AndroEmulator core 0.2.0 (ELF/HLE/PM4/x86-scan/FEXCore)");
 }
 
 JNIEXPORT jstring JNICALL Java_com_androemulator_app_NativeBridge_inspectElf(JNIEnv* env, jobject,
@@ -122,6 +125,18 @@ JNIEXPORT jstring JNICALL Java_com_androemulator_app_NativeBridge_deviceProbe(JN
 
     j += "}";
     return ToJString(env, j);
+}
+
+// Phase 2: execute the built-in homebrew x86-64 ELF through FEXCore with
+// the libkernel HLE syscall surface. Blocking (JIT compile + run); the UI
+// calls this off the main thread.
+JNIEXPORT jstring JNICALL Java_com_androemulator_app_NativeBridge_runHomebrew(JNIEnv* env,
+                                                                              jobject) {
+#ifdef ANDRO_WITH_FEX
+    return ToJString(env, andro::RunResultToJson(andro::RunHomebrewTest()));
+#else
+    return ToJString(env, "{\"ok\":false,\"error\":\"built without FEXCore\"}");
+#endif
 }
 
 }  // extern "C"
