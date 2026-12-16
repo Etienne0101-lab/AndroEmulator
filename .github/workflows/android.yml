@@ -1,0 +1,56 @@
+name: Android + core tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Host core tests (ELF/HLE/PM4/x86-scan/boot pipeline)
+        run: |
+          set -euo pipefail
+          cmake -S app/src/main/cpp -B build-host -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-host -j4
+          ./build-host/host_tests
+          python3 tools/make_test_elf.py /tmp/eboot.bin
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install SDK platform, build-tools, NDK, CMake
+        run: |
+          set -euo pipefail
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" \
+            "ndk;27.0.12077973" "cmake;3.22.1"
+
+      - name: Build debug APK (arm64-v8a)
+        run: gradle assembleDebug --stacktrace
+
+      - name: Verify APK contents
+        run: |
+          set -euo pipefail
+          APK=$(find app/build/outputs/apk/debug -name '*.apk' | head -1)
+          echo "APK: $APK"
+          unzip -l "$APK" | grep -E 'lib/arm64-v8a/libandroemulator\.so|classes.*\.dex'
+          ls -lh "$APK"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: androemulator-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
