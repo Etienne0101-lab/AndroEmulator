@@ -29,13 +29,16 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - uses: android-actions/setup-android@v3
-
+      # No android-actions/setup-android: v3 runs `sdkmanager tools`, which
+      # current SDK repositories no longer publish (CI run #1 failure).
+      # ubuntu-latest already ships the Android SDK; use it directly.
       - name: Install SDK platform, build-tools, NDK, CMake
         run: |
           set -euo pipefail
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platforms;android-35" "build-tools;35.0.0" \
+          SDKMANAGER="$(command -v sdkmanager || echo "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager")"
+          echo "sdkmanager: $SDKMANAGER (ANDROID_HOME=${ANDROID_HOME:-unset})"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" \
             "ndk;27.0.12077973" "cmake;3.22.1"
 
       - name: Build debug APK (arm64-v8a)
