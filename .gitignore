@@ -1,0 +1,17 @@
+*.iml
+.gradle/
+build/
+build-host/
+app/build/
+local.properties
+*.apk
+*.aab
+*.so
+*.bin
+*.pkg
+*.sprx
+eboot.bin
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
