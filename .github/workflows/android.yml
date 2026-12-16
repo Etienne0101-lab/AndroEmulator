@@ -7,6 +7,33 @@ on:
   workflow_dispatch:
 
 jobs:
+  # Phase 2 execution proof: build FEXCore with the VIXL simulator on an
+  # x86-64 host and actually run the homebrew x86-64 ELF through the
+  # ARM64 JIT + libkernel HLE syscall surface. Compile-only is not proof.
+  fex-execution:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch FEXCore (pinned, Android patch)
+        run: bash tools/fetch_fex.sh third_party/FEX
+
+      - name: Build FEXCore simulator + homebrew runner
+        run: |
+          set -euo pipefail
+          cmake -S app/src/main/cpp -B build-fex -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
+            -DANDRO_WITH_FEX=ON -DFEX_SOURCE_DIR="$PWD/third_party/FEX"
+          cmake --build build-fex -j4 --target fex_homebrew_test host_tests
+
+      - name: Execute homebrew ELF through FEXCore
+        run: |
+          set -euo pipefail
+          ./build-fex/host_tests
+          python3 tools/make_homebrew_elf.py /tmp/homebrew.elf
+          ./build-fex/fex_homebrew_test /tmp/homebrew.elf
+          ./build-fex/fex_homebrew_test
+
   build:
     runs-on: ubuntu-latest
     steps:
@@ -19,6 +46,9 @@ jobs:
           cmake --build build-host -j4
           ./build-host/host_tests
           python3 tools/make_test_elf.py /tmp/eboot.bin
+
+      - name: Fetch FEXCore (pinned, Android patch)
+        run: bash tools/fetch_fex.sh third_party/FEX
 
       - uses: actions/setup-java@v4
         with:
@@ -41,7 +71,7 @@ jobs:
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" \
             "ndk;27.0.12077973" "cmake;3.22.1"
 
-      - name: Build debug APK (arm64-v8a)
+      - name: Build debug APK (arm64-v8a, FEXCore linked)
         run: gradle assembleDebug --stacktrace
 
       - name: Verify APK contents
