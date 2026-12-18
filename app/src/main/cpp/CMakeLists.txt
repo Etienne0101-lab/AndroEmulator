@@ -48,7 +48,22 @@ if(ANDRO_WITH_FEX)
     endif()
     add_subdirectory(${FEX_SOURCE_DIR} ${CMAKE_BINARY_DIR}/fex EXCLUDE_FROM_ALL)
 
+    if(ANDROID)
+        # NDK 27 libc++ has no std::atomic_ref (FEXCore uses it widely);
+        # force-include our compat shim into the FEX targets and ours.
+        foreach(_t FEXCore FEXCore_Base FEXCore_shared)
+            if(TARGET ${_t})
+                target_compile_options(${_t} PRIVATE
+                    -include ${CMAKE_CURRENT_SOURCE_DIR}/fex/atomic_ref_compat.h)
+            endif()
+        endforeach()
+    endif()
+
     add_library(androfex STATIC fex/fex_runner.cpp)
+    if(ANDROID)
+        target_compile_options(androfex PRIVATE
+            -include ${CMAKE_CURRENT_SOURCE_DIR}/fex/atomic_ref_compat.h)
+    endif()
     target_include_directories(androfex PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
         PRIVATE ${FEX_SOURCE_DIR}/FEXCore/include ${CMAKE_BINARY_DIR}/fex/generated
                 ${CMAKE_BINARY_DIR}/generated)
@@ -63,7 +78,7 @@ if(ANDROID)
     add_library(androemulator SHARED jni_bridge.cpp)
     if(ANDRO_WITH_FEX)
         target_compile_definitions(androemulator PRIVATE ANDRO_WITH_FEX=1)
-        target_link_libraries(androemulator PRIVATE androcore androfex log dl)
+        target_link_libraries(androemulator PRIVATE androcore androfex log dl atomic)
     else()
         target_link_libraries(androemulator PRIVATE androcore log dl)
     endif()
