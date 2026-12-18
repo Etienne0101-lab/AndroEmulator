@@ -27,7 +27,7 @@ android {
                 // Phase 2 FEXCore engine; tree fetched by tools/fetch_fex.sh.
                 arguments += "-DANDRO_WITH_FEX=ON"
                 arguments += "-DFEX_SOURCE_DIR=" +
-                    file("../../../third_party/FEX").absolutePath
+                    file("../third_party/FEX").absolutePath
             }
         }
     }
