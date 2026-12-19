@@ -59,9 +59,22 @@ index 138d7ff..1e34359 100644
  endif()
  
 diff --git a/FEXCore/Source/CMakeLists.txt b/FEXCore/Source/CMakeLists.txt
-index 61385d2..eb57382 100644
+index 61385d2..926f93b 100644
 --- a/FEXCore/Source/CMakeLists.txt
 +++ b/FEXCore/Source/CMakeLists.txt
+@@ -290,9 +290,9 @@ function(AddLibrary Name Type)
+ 
+   # During generation of the import library (dll.a), MinGW needs some extra
+   # symbols from libraries such as fmt, which are propagated by FEXCore_Base
+-  if (MINGW)
+-    target_link_libraries(${Name} PRIVATE FEXCore_Base)
+-  endif()
++  # AndroEmulator: AGP builds every shared target; link Base unconditionally
++  # so libFEXCore.so resolves Config/Telemetry/LogMan symbols.
++  target_link_libraries(${Name} PRIVATE FEXCore_Base)
+   AddDefaultOptionsToTarget(${Name})
+ endfunction()
+ 
 @@ -309,10 +309,10 @@ endif()
  # Meta-library to link jemalloc libraries enabled in the build configuration.
  # Only needed for targets that run emulation. For others, use JemallocDummy.
