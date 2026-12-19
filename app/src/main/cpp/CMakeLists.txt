@@ -51,12 +51,23 @@ if(ANDRO_WITH_FEX)
     if(ANDROID)
         # NDK 27 libc++ has no std::atomic_ref (FEXCore uses it widely);
         # force-include our compat shim into the FEX targets and ours.
-        foreach(_t FEXCore FEXCore_Base FEXCore_shared fexcore fexcore_object fexcore_shared JemallocLibs JemallocDummy)
-            if(TARGET ${_t})
-                target_compile_options(${_t} PRIVATE
-                    -include ${CMAKE_CURRENT_SOURCE_DIR}/fex/atomic_ref_compat.h)
-            endif()
-        endforeach()
+        # Apply to every target in the FEX subtree (names vary:
+        # FEXCore/FEXCore_object/fexcore/...).
+        function(_andro_shim_all_targets dir)
+            get_property(_targets DIRECTORY ${dir} PROPERTY BUILDSYSTEM_TARGETS)
+            foreach(_t ${_targets})
+                get_target_property(_type ${_t} TYPE)
+                if(NOT _type STREQUAL "INTERFACE_LIBRARY")
+                    target_compile_options(${_t} PRIVATE
+                        -include ${CMAKE_CURRENT_SOURCE_DIR}/fex/atomic_ref_compat.h)
+                endif()
+            endforeach()
+            get_property(_subdirs DIRECTORY ${dir} PROPERTY SUBDIRECTORIES)
+            foreach(_d ${_subdirs})
+                _andro_shim_all_targets(${_d})
+            endforeach()
+        endfunction()
+        _andro_shim_all_targets(${FEX_SOURCE_DIR})
     endif()
 
     add_library(androfex STATIC fex/fex_runner.cpp)
