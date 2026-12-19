@@ -59,7 +59,7 @@ if(ANDRO_WITH_FEX)
                 get_target_property(_type ${_t} TYPE)
                 if(_type MATCHES "^(STATIC_LIBRARY|SHARED_LIBRARY|MODULE_LIBRARY|OBJECT_LIBRARY|EXECUTABLE)$")
                     target_compile_options(${_t} PRIVATE
-                        -include ${CMAKE_CURRENT_SOURCE_DIR}/fex/atomic_ref_compat.h)
+                        "$<$<COMPILE_LANGUAGE:CXX>:-include${CMAKE_CURRENT_SOURCE_DIR}/fex/atomic_ref_compat.h>")
                 endif()
             endforeach()
             get_property(_subdirs DIRECTORY ${dir} PROPERTY SUBDIRECTORIES)
@@ -73,7 +73,7 @@ if(ANDRO_WITH_FEX)
     add_library(androfex STATIC fex/fex_runner.cpp)
     if(ANDROID)
         target_compile_options(androfex PRIVATE
-            -include ${CMAKE_CURRENT_SOURCE_DIR}/fex/atomic_ref_compat.h)
+            "$<$<COMPILE_LANGUAGE:CXX>:-include${CMAKE_CURRENT_SOURCE_DIR}/fex/atomic_ref_compat.h>")
     endif()
     target_include_directories(androfex PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
         PRIVATE ${FEX_SOURCE_DIR}/FEXCore/include ${CMAKE_BINARY_DIR}/fex/generated
