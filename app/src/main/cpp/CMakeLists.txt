@@ -51,7 +51,7 @@ if(ANDRO_WITH_FEX)
     if(ANDROID)
         # NDK 27 libc++ has no std::atomic_ref (FEXCore uses it widely);
         # force-include our compat shim into the FEX targets and ours.
-        foreach(_t FEXCore FEXCore_Base FEXCore_shared)
+        foreach(_t FEXCore FEXCore_Base FEXCore_shared fexcore fexcore_object fexcore_shared JemallocLibs JemallocDummy)
             if(TARGET ${_t})
                 target_compile_options(${_t} PRIVATE
                     -include ${CMAKE_CURRENT_SOURCE_DIR}/fex/atomic_ref_compat.h)
