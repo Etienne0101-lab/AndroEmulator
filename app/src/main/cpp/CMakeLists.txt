@@ -57,7 +57,7 @@ if(ANDRO_WITH_FEX)
             get_property(_targets DIRECTORY ${dir} PROPERTY BUILDSYSTEM_TARGETS)
             foreach(_t ${_targets})
                 get_target_property(_type ${_t} TYPE)
-                if(NOT _type STREQUAL "INTERFACE_LIBRARY")
+                if(_type MATCHES "^(STATIC_LIBRARY|SHARED_LIBRARY|MODULE_LIBRARY|OBJECT_LIBRARY|EXECUTABLE)$")
                     target_compile_options(${_t} PRIVATE
                         -include ${CMAKE_CURRENT_SOURCE_DIR}/fex/atomic_ref_compat.h)
                 endif()
